@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>⚽ Математический футбол</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #0a1a3a 0%, #000 70%);
+    color: #fff; overflow: hidden;
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+  }
+  #game { position: relative; width: 100vw; height: 100vh; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px; }
+  .screen.active { display: flex; }
+
+  #stars-bg { position: absolute; inset: 0; overflow: hidden; }
+  .bgstar { position: absolute; background: #fff; border-radius: 50%;
+            animation: twinkle 2s infinite alternate; }
+  @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+
+  h1 { font-size: clamp(24px, 5vw, 48px); text-shadow: 0 0 20px #0ff;
+       margin-bottom: 10px; text-align: center; }
+  p.hint { color: #9ff; margin-bottom: 20px; font-size: clamp(13px, 2vw, 18px);
+           text-align: center; }
+
+  button {
+    cursor: pointer; border: none; border-radius: 12px;
+    font-size: clamp(16px, 2.2vw, 22px); font-weight: 700;
+    padding: 14px 34px; color: #001;
+    background: linear-gradient(180deg,#7eff9e,#16c76b);
+    box-shadow: 0 0 22px #16c76b99, inset 0 -3px 0 #0a8;
+    transition: transform .12s, box-shadow .12s;
+  }
+  button:hover { transform: scale(1.05); box-shadow: 0 0 34px #16c76bcc, inset 0 -3px 0 #0a8; }
+  button:active { transform: scale(.97); }
+  button.pulse { animation: btnPulse 1.6s infinite; }
+  @keyframes btnPulse {
+    0%,100% { box-shadow: 0 0 22px #16c76b99, inset 0 -3px 0 #0a8; }
+    50%     { box-shadow: 0 0 44px #16c76b, inset 0 -3px 0 #0a8; }
+  }
+
+  #team-screen {
+    overflow-y: auto; justify-content: flex-start;
+    padding-top: 30px; padding-bottom: 30px;
+  }
+  .counter-box { margin-bottom: 22px; text-align: center; }
+  .counter-text {
+    font-size: 18px; color: #9ff; margin-bottom: 8px; font-weight: 700;
+    text-shadow: 0 0 10px #0ff8;
+  }
+  .counter-text #chosen-count { color: #0f8; font-size: 22px;
+    display: inline-block; min-width: 20px; }
+  .progress-bar {
+    width: 280px; height: 12px; background: #0a1a3a;
+    border-radius: 6px; overflow: hidden; border: 1px solid #2a4a7a;
+    margin: 0 auto;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #0f8, #4af);
+    transition: width .4s cubic-bezier(.2,.8,.2,1);
+    box-shadow: 0 0 12px #0f8;
+  }
+  #star-field {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+    gap: 12px; max-width: 880px; width: 100%; margin-bottom: 24px;
+  }
+  .card {
+    position: relative; aspect-ratio: 3/4; border-radius: 14px;
+    background: linear-gradient(145deg, #1a2a4a, #0a1428);
+    border: 2px solid #2a4a7a; cursor: pointer;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1),
+                border-color .3s, box-shadow .3s;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; overflow: hidden; user-select: none; padding: 8px;
+  }
+  .card:hover {
+    transform: translateY(-6px) scale(1.04);
+    border-color: #4af;
+    box-shadow: 0 20px 40px #4af3, 0 0 30px #4af6;
+  }
+  .card:active { transform: translateY(-3px) scale(.98); }
+  .card.chosen {
+    border-color: #0f8;
+    background: linear-gradient(145deg, #0a3a1a, #052010);
+    box-shadow: 0 0 30px #0f8a, inset 0 0 30px #0f82;
+    transform: translateY(-3px);
+  }
+  .card-shine {
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, #fff3 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform .6s; pointer-events: none;
+  }
+  .card:hover .card-shine { transform: translateX(120%); }
+  .card-icon { font-size: clamp(28px, 4vw, 40px); margin-bottom: 6px;
+               transition: transform .3s; line-height: 1; }
+  .card:hover .card-icon { transform: scale(1.15) rotate(-8deg); }
+  .card.chosen .card-icon { filter: drop-shadow(0 0 10px #0f8); }
+  .card-name { font-size: 11px; font-weight: 700; color: #cde;
+               text-align: center; line-height: 1.15; padding: 0 3px; }
+  .card.chosen .card-name { color: #0f8; }
+  .card-badge {
+    position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
+    border-radius: 50%; background: #0f8; color: #001; font-weight: 900;
+    font-size: 14px; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: scale(0) rotate(-90deg);
+    transition: all .3s cubic-bezier(.3,1.5,.5,1); box-shadow: 0 0 15px #0f8;
+  }
+  .card.chosen .card-badge { opacity: 1; transform: scale(1) rotate(0); }
+
+  #pitch-wrap { position: relative; width: min(92vw, 780px); height: min(64vh, 500px); }
+  #pitch {
+    position: relative; width: 100%; height: 100%;
+    background: repeating-linear-gradient(90deg, #1e8a3a 0 48px, #177a33 48px 96px);
+    border: 6px solid #fff; border-radius: 10px;
+    box-shadow: 0 20px 60px #000a, inset 0 0 60px #0003;
+    overflow: hidden; transition: box-shadow .3s;
+  }
+  #pitch.danger { box-shadow: 0 0 40px #ff0, 0 20px 60px #000a, inset 0 0 60px #ff06; }
+  .line { position: absolute; background: #fff; opacity: .8; }
+  .center-circle { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px;
+                   border: 4px solid #fff; border-radius: 50%;
+                   transform: translate(-50%,-50%); opacity:.8; }
+  .goal { position: absolute; top: 50%; width: 10px; height: 110px; background: #fff;
+          transform: translateY(-50%); }
+  .goal.left { left: -2px; border-radius: 4px 0 0 4px; }
+  .goal.right { right: -2px; border-radius: 0 4px 4px 0; }
+
+  .figure-wrap {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center;
+    cursor: grab; user-select: none; z-index: 5;
+    transition: transform .1s;
+  }
+  .figure-wrap.dragging { cursor: grabbing; z-index: 50; }
+  .figure-wrap.locked { cursor: default; }
+  .figure {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    background: radial-gradient(circle at 35% 30%, #fff8b0, #ffb300 60%, #a60);
+    box-shadow: 0 0 14px #ffcc00aa;
+  }
+  .figure-wrap.opp .figure {
+    background: radial-gradient(circle at 35% 30%, #ffb0b0, #e53935 60%, #a00);
+    box-shadow: 0 0 14px #ff5252aa;
+  }
+  .figure-wrap.opp.gk .figure {
+    background: radial-gradient(circle at 35% 30%, #ffb0b0, #d32f2f 60%, #900);
+    box-shadow: 0 0 20px #ff1744cc;
+  }
+  .figure-wrap.gk .figure {
+    background: radial-gradient(circle at 35% 30%, #b0f0ff, #2196f3 60%, #0a3);
+    box-shadow: 0 0 20px #2196f3cc;
+  }
+  .figure-name {
+    margin-top: 3px;
+    font-size: 10px; font-weight: 700; color: #fff;
+    background: #000b; padding: 1px 6px; border-radius: 8px;
+    white-space: nowrap; text-shadow: 0 1px 2px #000;
+    border: 1px solid #ffffff33;
+    pointer-events: none;
+  }
+  .figure-wrap.gk .figure-name { border-color: #2196f3aa; }
+  .figure-wrap.opp .figure-name { border-color: #ff1744aa; color: #ffd0d0; }
+
+  .figure.gk.dive { animation: dive .6s ease-out; }
+  @keyframes dive {
+    0%   { transform: translateY(0) rotate(0); }
+    50%  { transform: translateY(-20px) rotate(-15deg) scale(1.15); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+
+  #ball {
+    position: absolute; width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #ccc 60%, #555);
+    box-shadow: 0 0 16px #fff, 0 4px 8px #0006; z-index: 20;
+    transform: translate(-50%,-50%);
+    transition: left 1.1s cubic-bezier(.5,0,.3,1), top 1.1s cubic-bezier(.5,0,.3,1);
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+
+  #scoreboard {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 0;
+    background: linear-gradient(180deg, #0a1a3a 0%, #000 100%);
+    border: 2px solid #4af; border-radius: 14px;
+    padding: 8px 14px; z-index: 30;
+    box-shadow: 0 0 30px #4af5, inset 0 0 20px #4af22, 0 8px 20px #000a;
+    font-weight: 700;
+  }
+  .team-side { display: flex; align-items: center; gap: 8px; }
+  .team-side.right { flex-direction: row-reverse; }
+  .team-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; border: 2px solid #fff3;
+  }
+  .team-badge.player { background: radial-gradient(circle, #ffcc00, #a60);
+                       box-shadow: 0 0 15px #ffcc00cc; }
+  .team-badge.opp { background: radial-gradient(circle, #ff5252, #a00);
+                    box-shadow: 0 0 15px #ff5252cc; }
+  .team-name {
+    font-size: 11px; color: #cde; letter-spacing: .5px; text-transform: uppercase;
+    text-shadow: 0 0 8px #4af8;
+  }
+  .team-score {
+    font-size: 28px; color: #fff; min-width: 34px; text-align: center;
+    text-shadow: 0 0 12px #0ff, 0 0 24px #0ff8;
+    transition: transform .3s;
+  }
+  .team-score.bump { animation: bump .5s; }
+  @keyframes bump {
+    0%,100% { transform: scale(1); }
+    50%     { transform: scale(1.6); color: #0f8; text-shadow: 0 0 24px #0f8; }
+  }
+  .vs {
+    margin: 0 12px; font-size: 14px; color: #4af;
+    text-shadow: 0 0 8px #4af;
+  }
+
+  #commentary { position: absolute; top: 70px; left: 50%;
+                transform: translateX(-50%);
+                background: #000b; padding: 5px 14px; border-radius: 12px;
+                font-size: 13px; z-index: 30; color: #9ff;
+                border: 1px solid #4af5; text-align: center;
+                box-shadow: 0 0 15px #4af5; white-space: nowrap; }
+
+  #question {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    width: min(94%, 640px);
+    background: linear-gradient(135deg, #0a1a3acc, #000c);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 18px; padding: 16px 20px; text-align: center; z-index: 40;
+    box-shadow: 0 0 40px #0ff5, inset 0 0 30px #0ff22, 0 12px 30px #000a;
+    animation: taskGlow 3s ease-in-out infinite;
+  }
+  @keyframes taskGlow {
+    0%,100% { box-shadow: 0 0 40px #0ff5, inset 0 0 30px #0ff22, 0 12px 30px #000a; }
+    50%     { box-shadow: 0 0 60px #0ff8, inset 0 0 40px #0ff33, 0 12px 30px #000a; }
+  }
+  #question::before {
+    content: ''; position: absolute; inset: -2px;
+    border-radius: 18px; padding: 2px;
+    background: linear-gradient(135deg, #0ff, #4af, #a0f, #0ff);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events: none;
+    animation: borderSpin 4s linear infinite;
+  }
+  @keyframes borderSpin {
+    0%,100% { filter: hue-rotate(0deg); }
+    50%     { filter: hue-rotate(180deg); }
+  }
+  .task-header {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 10px; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: #4af; text-shadow: 0 0 12px #4af;
+  }
+  .task-header::before, .task-header::after {
+    content: ''; height: 1px; flex: 1;
+    background: linear-gradient(90deg, transparent, #4af, transparent);
+  }
+  #qtext {
+    font-size: clamp(17px, 2.5vw, 24px); margin-bottom: 12px;
+    color: #fff; text-shadow: 0 0 10px #0ff8; line-height: 1.3;
+  }
+  .answer-row {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    flex-wrap: wrap;
+  }
+  #answer {
+    font-size: 22px; padding: 10px 16px; border-radius: 10px;
+    border: 2px solid #4af;
+    width: 180px; text-align: center; font-weight: 700;
+    background: #000d; color: #0ff;
+    box-shadow: 0 0 20px #4af6, inset 0 0 10px #4af3;
+    transition: box-shadow .3s, border-color .3s;
+  }
+  #answer:focus {
+    outline: none; border-color: #0ff;
+    box-shadow: 0 0 30px #0ff, inset 0 0 15px #0ff4;
+  }
+  #submit {
+    padding: 10px 26px; font-size: 18px; margin: 0;
+    background: linear-gradient(180deg,#4af,#05a);
+    color: #fff; box-shadow: 0 0 22px #4af8, inset 0 -3px 0 #036;
+    text-shadow: 0 1px 2px #000;
+  }
+  #submit:hover { box-shadow: 0 0 34px #4afc, inset 0 -3px 0 #036; }
+
+  #msg { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%);
+         font-size: clamp(28px, 6vw, 60px); font-weight: 900; z-index: 60;
+         pointer-events: none; opacity: 0; transition: opacity .2s; text-align: center;
+         text-shadow: 0 0 20px #000, 0 0 40px #000; }
+  #msg.show { opacity: 1; animation: pop .5s; }
+  @keyframes pop {
+    0%  { transform: translate(-50%,-50%) scale(.3); }
+    60% { transform: translate(-50%,-50%) scale(1.2); }
+    100%{ transform: translate(-50%,-50%) scale(1); }
+  }
+  .goal-flash { position: absolute; inset: 0; background: #0f0; opacity: 0;
+                pointer-events: none; z-index: 55; }
+  .goal-flash.on { animation: flash .6s; }
+  @keyframes flash { 0%{opacity:.7;} 100%{opacity:0;} }
+
+  #end-screen h2 { font-size: clamp(26px, 5vw, 52px); color: #ffd54f;
+                   text-shadow: 0 0 24px #ff9800; }
+  #end-screen .res { font-size: clamp(40px, 9vw, 90px); font-weight: 900;
+                     margin: 10px 0 20px; }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <div id="stars-bg"></div>
+
+  <div class="screen active" id="start-screen">
+    <h1>⚽ Математический футбол</h1>
+    <p class="hint">Выбери 5 звёзд в свою команду и забей голы красной команде, решая примеры!</p>
+    <button onclick="goTeam()">НАЧАТЬ ИГРУ ▶</button>
+  </div>
+
+  <div class="screen" id="team-screen">
+    <h1>Собери свою команду</h1>
+    <div class="counter-box">
+      <div class="counter-text">Выбрано: <span id="chosen-count">0</span>/5</div>
+      <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+    </div>
+    <div id="star-field"></div>
+    <button id="to-arrange" style="display:none" onclick="goArrange()">
+      РАССТАВИТЬ ИГРОКОВ ▶
+    </button>
+  </div>
+
+  <div class="screen" id="match-screen">
+    <div id="pitch-wrap">
+      <div id="pitch">
+        <div class="line" style="left:50%;top:0;width:3px;height:100%;"></div>
+        <div class="center-circle"></div>
+        <div class="goal left"></div>
+        <div class="goal right"></div>
+        <div id="ball">⚽</div>
+      </div>
+    </div>
+
+    <div id="scoreboard">
+      <div class="team-side">
+        <div class="team-badge player">⭐</div>
+        <div><div class="team-name">Твоя команда</div></div>
+        <div class="team-score" id="score-player">0</div>
+      </div>
+      <div class="vs">—</div>
+      <div class="team-side right">
+        <div class="team-badge opp">🔴</div>
+        <div><div class="team-name">Соперник</div></div>
+        <div class="team-score" id="score-opp">0</div>
+      </div>
+    </div>
+
+    <div id="commentary">⚽ Матч начинается!</div>
+
+    <div id="question" style="display:none">
+      <div class="task-header">📝 ТВОЙ ХОД</div>
+      <div id="qtext"></div>
+      <div class="answer-row">
+        <input id="answer" inputmode="numeric" placeholder="Ответ">
+        <button id="submit" onclick="checkAnswer()">ПАС! ⚽</button>
+      </div>
+    </div>
+
+    <div id="msg"></div>
+    <div class="goal-flash" id="flash"></div>
+    <p id="arrange-hint" style="position:absolute;bottom:6px;color:#9ff;font-size:13px;z-index:40">
+      Перетащи свои фишки (⭐) по полю. Соперник уже стоит справа. Потом нажми «В МАТЧ!».
+    </p>
+    <button id="start-match-btn" style="position:absolute;right:16px;bottom:16px;z-index:45"
+            onclick="startMatch()">В МАТЧ! ▶</button>
+  </div>
+
+  <div class="screen" id="end-screen">
+    <h2 id="end-title">Матч окончен!</h2>
+    <div class="res" id="end-score"></div>
+    <button onclick="location.reload()">ЕЩЁ МАТЧ 🔄</button>
+  </div>
+
+</div>
+
+<script>
+/* ==================== ДАННЫЕ ЗАДАНИЙ (НОВЫЕ) ==================== */
+const TASKS = [
+  // ---- Уравнения ----
+  { q:"Реши уравнение: (x − 140) · 3 = 360. Найди x.", a:260, hint:"x = ?" },
+  { q:"Реши уравнение: 500600 − x = 5284. Найди x.", a:495316, hint:"x = ?" },
+  { q:"Реши уравнение: x + 4352 = 604000. Найди x.", a:599648, hint:"x = ?" },
+
+  // ---- Удобный способ ----
+  { q:"Вычисли удобным способом: 25 · 17 · 4 = ?", a:1700 },
+  { q:"Вычисли удобным способом: 198 + 356 + 102 = ?", a:656 },
+
+  // ---- Геометрия ----
+  { q:"Длина прямоугольника 12 см, ширина в 3 раза меньше. Найди периметр (см).", a:32 },
+  { q:"Длина прямоугольника 12 см, ширина в 3 раза меньше. Найди площадь (см²).", a:48 },
+  { q:"Длина зала 12 м, ширина в 3 раза меньше. Найди площадь квадратного зала с таким же периметром (м²).", a:64, hint:"Сначала найди P прямоугольника" },
+
+  // ---- Перевод единиц ----
+  { q:"Переведи в метры: 5 км 40 м = ? м", a:5040 },
+  { q:"Переведи в минуты: 3 ч 15 мин = ? мин", a:195 },
+  { q:"Переведи в килограммы: 2 т 8 ц = ? кг", a:2800 },
+  { q:"Переведи в дм²: 7 м² = ? дм²", a:700 },
+
+  // ---- Задача на движение ----
+  { q:"Лодка шла по течению 3 ч со скоростью 12 км/ч, обратно — на 1 ч дольше. Найди скорость на обратном пути (км/ч).", a:9, hint:"Сначала расстояние, потом время" },
+
+  // ---- Задача на части ----
+  { q:"В двух коробках 30 карандашей, в первой на 6 больше. Сколько карандашей в первой коробке?", a:18 }
+];
+
+/* ==================== ФОН-ЗВЁЗДЫ ==================== */
+(function makeStars(){
+  const bg = document.getElementById('stars-bg');
+  for(let i=0;i<70;i++){
+    const s = document.createElement('div');
+    s.className='bgstar';
+    const sz = Math.random()*2+1;
+    s.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;
+    bg.appendChild(s);
+  }
+})();
+
+/* ==================== ИГРОКИ ==================== */
+const PLAYERS = [
+  { name:"Месси",        flag:"🇦🇷" },
+  { name:"Роналду",      flag:"🇵🇹" },
+  { name:"Неймар",       flag:"🇧🇷" },
+  { name:"Мбаппе",       flag:"🇫🇷" },
+  { name:"Холанд",       flag:"🇳🇴" },
+  { name:"Салах",        flag:"🇪🇬" },
+  { name:"Кейн",         flag:"🏴" },
+  { name:"Модрич",       flag:"🇭🇷" },
+  { name:"Левандовски",  flag:"🇵🇱" },
+  { name:"Винисиус",     flag:"🇧🇷" },
+  { name:"Бензема",      flag:"🇫🇷" },
+  { name:"Гризманн",     flag:"🇫🇷" },
+  { name:"Погба",        flag:"🇫🇷" },
+  { name:"Канте",        flag:"🇫🇷" },
+  { name:"Мартинес",     flag:"🇦🇷" },
+  { name:"Беллингем",    flag:"🏴" },
+  { name:"Фоден",        flag:"🏴" },
+  { name:"Сон",          flag:"🇰🇷" },
+  { name:"Лукаку",       flag:"🇧🇪" },
+  { name:"Осимхен",      flag:"🇳🇬" }
+];
+
+const chosen = new Set();
+
+(function buildCards(){
+  const field = document.getElementById('star-field');
+  PLAYERS.forEach(p=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.name = p.name;
+    card.innerHTML = `
+      <div class="card-shine"></div>
+      <div class="card-icon">${p.flag}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-badge">✓</div>
+    `;
+    card.onclick = ()=> toggleCard(card, p.name);
+    field.appendChild(card);
+  });
+})();
+
+function toggleCard(card, name){
+  if(chosen.has(name)){
+    chosen.delete(name);
+    card.classList.remove('chosen');
+  } else if(chosen.size < 5){
+    chosen.add(name);
+    card.classList.add('chosen');
+    beep(660);
+  } else {
+    card.style.transition = 'transform .1s';
+    card.style.transform = 'translateX(-3px)';
+    setTimeout(()=>card.style.transform = '', 80);
+    return;
+  }
+  updateSelection();
+}
+
+function updateSelection(){
+  const count = chosen.size;
+  document.getElementById('chosen-count').textContent = count;
+  document.getElementById('progress-fill').style.width = (count*20) + '%';
+  const btn = document.getElementById('to-arrange');
+  if(count === 5){
+    btn.style.display = 'inline-block';
+    btn.classList.add('pulse');
+    beep(1200);
+    setTimeout(()=>beep(1600), 150);
+    setTimeout(()=>beep(2000), 300);
+  } else {
+    btn.style.display = 'none';
+    btn.classList.remove('pulse');
+  }
+}
+
+function goTeam(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('team-screen').classList.add('active');
+}
+function goArrange(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('match-screen').classList.add('active');
+  buildTeams();
+}
+
+const pitch = document.getElementById('pitch');
+const figures = [];
+let ourGK = null, oppGK = null;
+
+function buildTeams(){
+  const list = [...chosen];
+  const ourPos = [
+    {x:8,  y:50, gk:true},
+    {x:24, y:25}, {x:24, y:50}, {x:24, y:75},
+    {x:40, y:50}
+  ];
+  list.forEach((name,i)=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'figure-wrap' + (i===0?' gk':'');
+    wrap.title = name;
+
+    const fig = document.createElement('div');
+    fig.className = 'figure' + (i===0?' gk':'');
+    fig.textContent = i===0 ? '🧤' : '⭐';
+    wrap.appendChild(fig);
+
+    const label = document.createElement('div');
+    label.className = 'figure-name';
+    label.textContent = name;
+    wrap.appendChild(label);
+
+    wrap.style.left = ourPos[i].x + '%';
+    wrap.style.top  = ourPos[i].y + '%';
+
+    if(i===0) ourGK = fig;
+    pitch.appendChild(wrap);
+    figures.push(wrap);
+    makeDraggable(wrap);
+  });
+
+  const oppPos = [
+    {x:92, y:50, gk:true, name:"Вратарь"},
+    {x:76, y:25, name:"Защитник"},
+    {x:76, y:50, name:"Защитник"},
+    {x:76, y:75, name:"Защитник"},
+    {x:60, y:50, name:"Нападающий"}
+  ];
+  oppPos.forEach(p=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'figure-wrap opp' + (p.gk?' gk':'');
+
+    const fig = document.createElement('div');
+    fig.className = 'figure' + (p.gk?' gk':'');
+    fig.textContent = p.gk ? '🧤' : '🔴';
+    wrap.appendChild(fig);
+
+    const label = document.createElement('div');
+    label.className = 'figure-name';
+    label.textContent = p.name;
+    wrap.appendChild(label);
+
+    wrap.style.left = p.x + '%';
+    wrap.style.top  = p.y + '%';
+    if(p.gk) oppGK = fig;
+    pitch.appendChild(wrap);
+  });
+}
+
+function makeDraggable(el){
+  let dragging=false, offX=0, offY=0;
+  el.addEventListener('pointerdown', e=>{
+    if(el.classList.contains('locked')) return;
+    dragging=true; el.classList.add('dragging');
+    el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect();
+    offX = e.clientX - (r.left + r.width/2);
+    offY = e.clientY - (r.top + r.height/2);
+  });
+  el.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const pr = pitch.getBoundingClientRect();
+    let x = e.clientX - offX - pr.left;
+    let y = e.clientY - offY - pr.top;
+    x = Math.max(20, Math.min(pr.width-20, x));
+    y = Math.max(20, Math.min(pr.height-20, y));
+    el.style.left = (x/pr.width*100)+'%';
+    el.style.top  = (y/pr.height*100)+'%';
+  });
+  el.addEventListener('pointerup', ()=>{ dragging=false; el.classList.remove('dragging'); });
+}
+
+let scorePlayer = 0, scoreOpp = 0;
+let taskQueue = [], currentTask = null, busy = false;
+let fieldPos = 50;
+const ball = document.getElementById('ball');
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function startMatch(){
+  figures.forEach(f=>f.classList.add('locked'));
+  document.getElementById('arrange-hint').style.display='none';
+  document.getElementById('start-match-btn').style.display='none';
+  document.getElementById('question').style.display='block';
+  taskQueue = shuffle([...TASKS]);
+  fieldPos = 50;
+  ball.style.left = '50%';
+  ball.style.top  = '50%';
+  updateCommentary();
+  nextTask();
+}
+
+function positionBall(){
+  const left = 8 + fieldPos * 0.84;
+  ball.style.left = left + '%';
+  ball.style.top  = (35 + Math.random()*30) + '%';
+  updateCommentary();
+  updateDanger();
+}
+
+function updateCommentary(){
+  const c = document.getElementById('commentary');
+  if(fieldPos >= 70) c.textContent = '⚡ Мы атакуем!';
+  else if(fieldPos <= 30) c.textContent = '🛡 Соперник давит!';
+  else c.textContent = '🤝 Борьба в центре поля';
+}
+
+function updateDanger(){
+  if(fieldPos <= 15 || fieldPos >= 85) pitch.classList.add('danger');
+  else pitch.classList.remove('danger');
+}
+
+function nextTask(){
+  if(taskQueue.length===0){ endMatch(); return; }
+  busy = false;
+  currentTask = taskQueue.shift();
+  document.getElementById('qtext').textContent =
+    currentTask.q + (currentTask.hint ? ' — '+currentTask.hint : '');
+  document.getElementById('answer').value = '';
+  document.getElementById('answer').focus();
+}
+
+function checkAnswer(){
+  if(busy) return;
+  const val = parseFloat(
+    document.getElementById('answer').value.replace(',','.').replace(/\s/g,'')
+  );
+  if(isNaN(val)){ document.getElementById('answer').focus(); return; }
+  busy = true;
+  if(Math.abs(val - currentTask.a) < 0.001) correctAnswer();
+  else wrongAnswer();
+}
+
+function correctAnswer(){
+  fieldPos = Math.min(100, fieldPos + 25);
+  positionBall();
+  beep(880);
+  if(fieldPos >= 100) attemptShot('player');
+  else { showMsg('Пас вперёд! ⚽', '#7eff9e'); setTimeout(nextTask, 950); }
+}
+
+function wrongAnswer(){
+  fieldPos = Math.max(0, fieldPos - 30);
+  positionBall();
+  beep(220);
+  if(fieldPos <= 0) attemptShot('opp');
+  else { showMsg('Перехват! ❌', '#ff6b6b'); setTimeout(nextTask, 950); }
+}
+
+function attemptShot(who){
+  const gk = who === 'player' ? oppGK : ourGK;
+  if(gk) gk.classList.add('dive');
+  const goal = Math.random() < 0.65;
+  setTimeout(()=>{
+    if(goal){
+      if(who === 'player'){ scorePlayer++; showMsg('ГОООЛ! 🥅🎉', '#7eff9e'); flashGreen(); beep(1200); }
+      else { scoreOpp++; showMsg('Гол в наши ворота 😢', '#ff6b6b'); flashRed(); beep(160); }
+      updateScore(who);
+    } else {
+      showMsg(who === 'player' ? 'Вратарь спас! 🧤' : 'Наш вратарь спас! 🧤', '#ffd54f');
+      beep(who === 'player' ? 440 : 660);
+    }
+    setTimeout(()=>{
+      if(gk) gk.classList.remove('dive');
+      resetBall(); nextTask();
+    }, 1300);
+  }, 650);
+}
+
+function resetBall(){
+  fieldPos = 50;
+  ball.style.left = '50%';
+  ball.style.top  = '50%';
+  updateCommentary();
+  updateDanger();
+}
+
+function updateScore(who){
+  document.getElementById('score-player').textContent = scorePlayer;
+  document.getElementById('score-opp').textContent = scoreOpp;
+  const el = document.getElementById(who === 'player' ? 'score-player' : 'score-opp');
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+function showMsg(text, color){
+  const m = document.getElementById('msg');
+  m.textContent = text; m.style.color = color;
+  m.classList.add('show');
+  setTimeout(()=>m.classList.remove('show'), 1100);
+}
+
+function flashGreen(){ const f=document.getElementById('flash'); f.style.background='#0f0'; f.classList.add('on'); setTimeout(()=>f.classList.remove('on'),600); }
+function flashRed(){   const f=document.getElementById('flash'); f.style.background='#f00'; f.classList.add('on'); setTimeout(()=>f.classList.remove('on'),600); }
+
+function endMatch(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('end-screen').classList.add('active');
+  document.getElementById('end-score').textContent = scorePlayer+' : '+scoreOpp;
+  const t = document.getElementById('end-title');
+  if(scorePlayer>scoreOpp) t.textContent = '🏆 Победа! Ты — чемпион!';
+  else if(scorePlayer===scoreOpp) t.textContent = '🤝 Ничья! Отличная игра!';
+  else t.textContent = '💪 Не сдавайся — ещё один матч?';
+}
+
+let audioCtx=null;
+function beep(freq){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type='sine';
+    g.gain.setValueAtTime(.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.3);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+.3);
+  }catch(e){}
+}
+
+document.getElementById('answer').addEventListener('keydown', e=>{
+  if(e.key==='Enter') checkAnswer();
+});
+</script>
+</body>
+</html>
