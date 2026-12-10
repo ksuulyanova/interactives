@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Проверка тетрадей — Математика 3 класс</title>
+<style>
+  :root{ --bg: url('https://i.pinimg.com/736x/f2/fe/fc/f2fefc7e47f9228fbb4251f9bac56af9.jpg'); }
+  *{box-sizing:border-box;padding:0;margin:0;}
+  body{
+    min-height:100vh; font-family:'Georgia',serif;
+    background:var(--bg) center/cover no-repeat fixed;
+    display:flex; align-items:center; justify-content:center;
+    color:#3a2a12; overflow-x:hidden; padding:20px;
+  }
+  .overlay{position:fixed; inset:0;
+    background:radial-gradient(circle at 50% 40%, rgba(0,0,0,.15), rgba(0,0,0,.7));
+    pointer-events:none;}
+  .stage{position:relative; z-index:2; width:min(960px,96vw);
+    display:flex; flex-direction:column; align-items:center; gap:20px;}
+
+  .start-btn{
+    padding:22px 70px; font-size:30px; font-family:'Georgia',serif;
+    letter-spacing:3px; color:#f4e3b2;
+    background:linear-gradient(#5b3a1a,#2f1c08);
+    border:3px solid #d8b463; border-radius:14px; cursor:pointer;
+    text-shadow:0 0 12px #ffcf6b;
+    box-shadow:0 0 25px rgba(255,200,90,.45),inset 0 0 20px rgba(0,0,0,.6);
+    transition:.3s; animation:pulse 2.2s infinite;
+  }
+  .start-btn:hover{transform:scale(1.07); color:#fff3d0;
+    box-shadow:0 0 45px rgba(255,210,110,.9),inset 0 0 25px rgba(0,0,0,.6);}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 20px rgba(255,200,90,.4),inset 0 0 20px rgba(0,0,0,.6);}
+    50%{box-shadow:0 0 45px rgba(255,215,120,.85),inset 0 0 20px rgba(0,0,0,.6);}
+  }
+
+  .parchment{
+    display:none; width:100%; padding:44px 40px 38px;
+    background:
+      radial-gradient(ellipse at 8% 6%, rgba(140,90,30,.22), transparent 22%),
+      radial-gradient(ellipse at 92% 8%, rgba(140,90,30,.20), transparent 20%),
+      radial-gradient(ellipse at 5% 94%, rgba(120,75,20,.25), transparent 22%),
+      radial-gradient(ellipse at 95% 92%, rgba(120,75,20,.22), transparent 20%),
+      radial-gradient(ellipse at 50% 45%, rgba(255,250,225,.85), transparent 65%),
+      linear-gradient(135deg,#f7e9c4 0%,#efdba8 35%,#e6cd90 70%,#d8ba78 100%);
+    border-radius:8px; border:1px solid #b48a4a;
+    box-shadow:0 25px 60px rgba(0,0,0,.75),0 0 0 8px rgba(120,80,30,.15),
+      inset 0 0 80px rgba(150,100,40,.35),inset 0 0 20px rgba(255,255,255,.5);
+    position:relative; animation:unroll .9s ease; text-align:center;
+  }
+  @keyframes unroll{from{opacity:0;transform:scaleY(.15);}to{opacity:1;transform:scaleY(1);}}
+  .parchment::before,.parchment::after{
+    content:""; position:absolute; left:-12px; right:-12px; height:22px;
+    background:linear-gradient(180deg,#a37b3e 0%,#7d5a25 45%,#5e4115 55%,#8a6630 100%);
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.5),inset 0 -2px 4px rgba(0,0,0,.4);
+  }
+  .parchment::before{top:-14px;} .parchment::after{bottom:-14px;}
+  .parchment .corner{position:absolute; font-size:34px; color:#8a6532;
+    opacity:.55; line-height:1; pointer-events:none;
+    text-shadow:1px 1px 0 rgba(255,255,255,.4);}
+  .parchment .corner.tl{top:10px;left:14px;}
+  .parchment .corner.tr{top:10px;right:14px;transform:scaleX(-1);}
+  .parchment .corner.bl{bottom:10px;left:14px;transform:scaleY(-1);}
+  .parchment .corner.br{bottom:10px;right:14px;transform:scale(-1,-1);}
+  .crest{font-size:52px; display:block; margin-bottom:10px;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));}
+  .parchment h1{font-size:30px; margin-bottom:18px; color:#4a2508; letter-spacing:1px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 4px rgba(120,75,20,.35);}
+  .parchment p{font-size:18px; line-height:1.65; margin-bottom:12px; color:#4a3517;}
+
+  .notebook{
+    display:none; width:100%;
+    background:linear-gradient(180deg,#fffef9 0%,#fbf5e2 40%,#f5ecd3 100%);
+    border-radius:6px; padding:0 0 30px;
+    box-shadow:0 25px 60px rgba(0,0,0,.75),0 0 0 1px #c9a86a,inset 0 0 60px rgba(200,160,90,.15);
+    position:relative; overflow:hidden;
+  }
+  .notebook::before{content:""; position:absolute; top:0; bottom:0; left:56px;
+    width:2px; background:rgba(211,60,60,.45); box-shadow:0 0 4px rgba(211,60,60,.3); z-index:1;}
+  .notebook::after{content:""; position:absolute; top:0; bottom:0; left:0; width:56px;
+    background:linear-gradient(90deg, rgba(120,80,30,.35) 0%, rgba(120,80,30,.08) 40%, transparent 100%);
+    pointer-events:none;}
+
+  .notebook-header{
+    position:relative; padding:26px 34px 22px 78px;
+    background:linear-gradient(180deg, rgba(255,240,205,.95) 0%, rgba(248,225,175,.85) 60%, rgba(240,210,150,.55) 100%);
+    border-bottom:3px double #b48a4a;
+    box-shadow:inset 0 -8px 18px rgba(160,110,40,.15);
+  }
+  .notebook-header .top-line{
+    font-size:13px; letter-spacing:3px; color:#8a6532;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .notebook-header .owner{
+    font-size:32px; font-weight:bold; color:#7a1c1c;
+    letter-spacing:.5px; line-height:1.15; margin-bottom:4px;
+    text-shadow:0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(120,30,30,.35);
+  }
+  .notebook-header .owner .name{
+    color:#1e3a8a; font-family:'Comic Sans MS','Segoe Print',cursive;
+    font-size:36px; border-bottom:2px dashed rgba(30,58,138,.5);
+    padding:0 6px 2px; display:inline-block;
+    animation:nameIn .5s ease;
+  }
+  @keyframes nameIn{
+    from{opacity:0;transform:translateY(-8px) scale(.9);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+  .notebook-header .meta{
+    display:flex; flex-wrap:wrap; gap:18px;
+    font-size:15px; color:#5a3d17; margin-top:8px;
+  }
+  .notebook-header .meta span b{color:#7a1c1c;}
+
+  .notebook-header .stamp{
+    position:absolute; top:18px; right:26px;
+    width:82px; height:82px; border-radius:50%;
+    border:3px double #7a1c1c;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; text-align:center; color:#7a1c1c;
+    font-weight:bold; letter-spacing:1px; line-height:1.15;
+    transform:rotate(-12deg); opacity:.85;
+    background:radial-gradient(circle,rgba(255,235,200,.6),rgba(255,220,170,.15));
+    text-transform:uppercase; padding:6px;
+    box-shadow:inset 0 0 10px rgba(120,30,30,.25);
+    transition:all .5s ease;
+  }
+  .notebook-header .stamp::before{
+    content:""; position:absolute; inset:5px; border-radius:50%;
+    border:1px solid currentColor; opacity:.6;
+  }
+  .stamp.gryffindor{color:#8a1c1c;border-color:#8a1c1c;background:radial-gradient(circle,rgba(255,220,180,.7),rgba(255,180,120,.2));}
+  .stamp.slytherin{color:#1c5a2a;border-color:#1c5a2a;background:radial-gradient(circle,rgba(200,255,210,.7),rgba(140,220,160,.2));}
+  .stamp.ravenclaw{color:#1c3a7a;border-color:#1c3a7a;background:radial-gradient(circle,rgba(200,225,255,.7),rgba(140,180,240,.2));}
+  .stamp.hufflepuff{color:#8a6a0a;border-color:#8a6a0a;background:radial-gradient(circle,rgba(255,245,180,.7),rgba(240,210,120,.2));}
+
+  .notebook-body{padding:22px 34px 10px 78px; position:relative;}
+
+  .task-card{
+    background:rgba(255,255,255,.55);
+    padding:16px 20px;
+    border-radius:8px;
+    border-left:5px solid #b8914f;
+    margin-bottom:16px;
+  }
+  .task-label{
+    font-size:13px; color:#8a6532; letter-spacing:1px;
+    text-transform:uppercase; font-weight:bold;
+    font-family:'Georgia',serif; margin-bottom:8px;
+  }
+  .task-prompt{
+    font-family:'Comic Sans MS','Segoe Print',cursive;
+    font-size:19px; line-height:1.55; color:#1e3a8a;
+    margin-bottom:10px;
+    padding-bottom:8px;
+    border-bottom:1px dashed rgba(180,138,74,.5);
+  }
+  .task-steps{
+    font-family:'Comic Sans MS','Segoe Print',cursive;
+    font-size:20px; line-height:2.0; color:#1e3a8a;
+  }
+
+  .action{
+    position:relative;
+    display:block;
+    padding:6px 12px; margin:4px 0;
+    border-radius:8px;
+    background:rgba(255,255,255,.4);
+    border:1px dashed transparent;
+    cursor:pointer;
+    transition:.2s;
+    font-family:'Comic Sans MS','Segoe Print',cursive;
+    color:#1e3a8a;
+    font-size:20px;
+    letter-spacing:.5px;
+  }
+  .action:hover{
+    background:rgba(255,220,120,.55);
+    border-color:rgba(255,180,60,.6);
+    box-shadow:0 0 0 2px rgba(255,200,90,.35);
+  }
+  .action.correct-hint{
+    background:rgba(200,240,180,.5);
+    border-color:rgba(80,180,60,.5);
+    cursor:default;
+  }
+  .action.correct-hint::before{
+    content:"✓ ";
+    color:#3a8a3a; font-weight:bold;
+  }
+  .action.fixed{
+    cursor:default;
+    background:rgba(255,240,200,.55);
+    border-color:#d32020;
+    animation:shake .4s ease;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-6px);}
+    75%{transform:translateX(6px);}
+  }
+  .action .action-fix{
+    position:absolute;
+    left:14px;
+    top:-20px;
+    color:#d32020;
+    font-family:'Comic Sans MS',cursive;
+    font-size:18px;
+    font-weight:bold;
+    white-space:nowrap;
+    background:rgba(255,250,235,.98);
+    padding:2px 10px;
+    border-radius:8px;
+    border:2px solid #d32020;
+    box-shadow:0 3px 10px rgba(120,30,30,.25);
+    opacity:0;
+    transform:scale(0);
+    transition:.4s cubic-bezier(.2,1.6,.5,1);
+    pointer-events:none;
+    z-index:5;
+  }
+  .action.fixed .action-fix{
+    opacity:1;
+    transform:scale(1);
+  }
+  .action.fixed .action-orig{
+    color:#9a9a9a;
+    text-decoration:line-through;
+    text-decoration-color:#d32020;
+    text-decoration-thickness:2px;
+  }
+  .action .hint-tip{
+    position:absolute;
+    right:12px; top:50%; transform:translateY(-50%);
+    font-size:13px; color:#3a8a3a; font-weight:bold;
+    background:rgba(230,250,220,.95);
+    padding:2px 8px; border-radius:8px;
+    border:1px solid #3a8a3a;
+    display:none;
+  }
+  .action.correct-hint .hint-tip{display:block;}
+
+  .hint-bar{
+    font-size:15px; color:#8a6532; font-style:italic;
+    margin:10px 0 14px; text-align:center;
+  }
+
+  .score-bar{
+    display:flex; justify-content:space-between; align-items:center;
+    margin:22px 34px 0 78px; padding:16px 20px;
+    background:linear-gradient(#f8ecd0,#e9d5a4);
+    border:1px solid #c9a86a; border-radius:8px;
+    font-size:16px; color:#5a3d17; flex-wrap:wrap; gap:10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .score-bar b{color:#d32020; font-size:20px;}
+
+  .grade-panel{
+    display:none;
+    margin:20px 34px 0 78px;
+    padding:22px 24px 20px;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,250,225,.9), transparent 70%),
+      linear-gradient(135deg,#f8e6be,#e6c98a);
+    border:2px dashed #b48a4a; border-radius:10px; text-align:center;
+    animation:gradePanelIn .6s cubic-bezier(.2,1.6,.5,1);
+  }
+  @keyframes gradePanelIn{
+    from{opacity:0;transform:scale(.9) translateY(-10px);}
+    to{opacity:1;transform:scale(1) translateY(0);}
+  }
+  .grade-panel.show{display:block;}
+  .grade-panel .gp-title{
+    font-size:20px; color:#4a2508; margin-bottom:6px; font-weight:bold;
+    text-shadow:0 1px 0 rgba(255,255,255,.6);
+  }
+  .grade-panel .gp-sub{font-size:15px; color:#8a6532; margin-bottom:16px; font-style:italic;}
+  .grade-row{display:flex; gap:18px; justify-content:center; flex-wrap:wrap;}
+  .grade-btn{
+    width:82px; height:82px; border-radius:50%;
+    font-size:32px; font-family:'Georgia',serif; font-weight:bold;
+    cursor:pointer; border:4px double #7a1c1c;
+    background:radial-gradient(circle at 35% 30%, #fff7e0, #e9d3a2 70%, #c9a86a);
+    color:#7a1c1c; transition:.25s; position:relative;
+    box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 2px 6px rgba(255,255,255,.6);
+  }
+  .grade-btn:hover{transform:scale(1.12) rotate(-4deg);
+    box-shadow:0 0 30px #ffcf6b,0 6px 14px rgba(0,0,0,.35);}
+  .grade-btn.chosen{
+    border-color:#d32020; color:#d32020;
+    background:radial-gradient(circle at 35% 30%, #fff2c8, #ffd27a 70%, #e0a54a);
+    box-shadow:0 0 40px #ffae4a,0 0 0 4px rgba(255,180,90,.35);
+    transform:scale(1.15) rotate(0deg);
+  }
+  .verdict{font-size:17px; font-style:italic; color:#5a3d17; min-height:24px; margin-top:16px; padding:0 10px;}
+
+  .grade-panel .next-after{
+    display:none; margin:18px auto 0;
+    padding:14px 40px; font-size:17px; font-family:'Georgia',serif;
+    border-radius:10px; cursor:pointer; border:2px solid #d8b463;
+    background:linear-gradient(#5b3a1a,#2f1c08); color:#f4e3b2; transition:.25s;
+    text-shadow:0 0 8px rgba(255,200,90,.5);
+  }
+  .grade-panel .next-after.show{display:inline-block; animation:gradePanelIn .4s ease;}
+  .grade-panel .next-after:hover{transform:scale(1.05);
+    box-shadow:0 0 30px rgba(255,205,110,.8);}
+
+  .choose-screen{
+    display:none; width:100%; text-align:center; padding:44px 40px 38px;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(255,250,225,.9), transparent 65%),
+      linear-gradient(135deg,#f7e9c4 0%,#efdba8 40%,#e0c890 100%);
+    border-radius:8px; border:1px solid #b48a4a;
+    box-shadow:0 25px 60px rgba(0,0,0,.75),0 0 0 8px rgba(120,80,30,.15),
+      inset 0 0 80px rgba(150,100,40,.35);
+    position:relative; animation:unroll .6s ease;
+  }
+  .choose-screen::before,.choose-screen::after{
+    content:""; position:absolute; left:-12px; right:-12px; height:22px;
+    background:linear-gradient(180deg,#a37b3e,#7d5a25 45%,#5e4115 55%,#8a6630);
+    border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.5);
+  }
+  .choose-screen::before{top:-14px;} .choose-screen::after{bottom:-14px;}
+  .choose-screen h2{
+    font-size:28px; color:#4a2508; margin-bottom:8px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 4px rgba(120,75,20,.35);
+  }
+  .choose-screen .sub{font-size:16px; color:#8a6532; margin-bottom:24px; font-style:italic;}
+  .student-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+    gap:18px; max-width:860px; margin:0 auto;
+  }
+  .student-card{
+    position:relative; padding:22px 18px 20px;
+    background:linear-gradient(#fff8e2,#f0ddb4);
+    border:2px solid #b8914f; border-radius:12px;
+    cursor:pointer; transition:.25s; text-align:center;
+    box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .student-card:hover:not(.done){
+    transform:translateY(-6px) scale(1.03);
+    box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 25px rgba(255,205,110,.5);
+    border-color:#d8b463;
+  }
+  .student-card.done{
+    cursor:default; opacity:.85;
+    background:linear-gradient(#e8f6d8,#c8e6b0); border-color:#7dc46a;
+  }
+  .student-card .avatar{
+    font-size:46px; display:block; margin-bottom:10px;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));
+  }
+  .student-card .s-name{
+    font-size:18px; color:#4a2508; font-weight:bold; margin-bottom:4px;
+    font-family:'Georgia',serif;
+  }
+  .student-card .s-house{
+    font-size:13px; color:#8a6532; letter-spacing:1px; text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .student-card .s-task{font-size:14px; color:#5a3d17; font-style:italic;}
+  .student-card .s-mark{
+    position:absolute; top:-10px; right:-10px;
+    width:46px; height:46px; border-radius:50%;
+    border:3px double #d32020; color:#d32020;
+    background:radial-gradient(circle,rgba(255,240,200,.95),rgba(255,220,170,.6));
+    display:flex; align-items:center; justify-content:center;
+    font-size:21px; font-weight:bold; transform:rotate(-10deg);
+    box-shadow:0 3px 10px rgba(120,30,30,.35);
+    animation:stampIn .5s cubic-bezier(.2,1.6,.5,1);
+  }
+  @keyframes stampIn{
+    0%{transform:rotate(-10deg) scale(2.5);opacity:0;}
+    60%{transform:rotate(-10deg) scale(.9);opacity:1;}
+    100%{transform:rotate(-10deg) scale(1);opacity:1;}
+  }
+  .student-card .check{
+    position:absolute; top:8px; left:10px;
+    color:#3a8a3a; font-size:22px; font-weight:bold;
+  }
+
+  .journal-toggle{
+    display:none; position:fixed; top:20px; right:20px; z-index:50;
+    padding:12px 22px; font-size:15px; font-family:'Georgia',serif;
+    border-radius:30px; cursor:pointer; border:2px solid #d8b463;
+    background:linear-gradient(#5b3a1a,#2f1c08); color:#f4e3b2; letter-spacing:1px;
+    box-shadow:0 6px 20px rgba(0,0,0,.6),0 0 20px rgba(255,200,90,.3);
+    transition:.25s; text-shadow:0 0 8px rgba(255,200,90,.5);
+  }
+  .journal-toggle:hover{transform:scale(1.06);
+    box-shadow:0 6px 24px rgba(0,0,0,.7),0 0 30px rgba(255,210,110,.7);}
+  .journal-toggle.visible{display:block;}
+
+  .back-btn{
+    display:none; position:fixed; top:20px; left:20px; z-index:50;
+    padding:10px 18px; font-size:14px; font-family:'Georgia',serif;
+    border-radius:30px; cursor:pointer; border:2px solid #8a6532;
+    background:linear-gradient(#e6cf9d,#c9a86a); color:#3a2a12;
+    box-shadow:0 6px 20px rgba(0,0,0,.6);
+    transition:.2s;
+  }
+  .back-btn:hover{transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.7);}
+  .back-btn.visible{display:block;}
+
+  .journal-screen{
+    display:none; position:fixed; inset:0; z-index:100;
+    background:rgba(20,10,5,.85); backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; padding:20px;
+    animation:fadeIn .3s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .journal-screen.open{display:flex;}
+
+  .journal-paper{
+    width:min(700px,96vw); max-height:90vh; overflow-y:auto;
+    padding:40px 36px 34px;
+    background:
+      radial-gradient(ellipse at 8% 6%, rgba(140,90,30,.22), transparent 22%),
+      radial-gradient(ellipse at 92% 8%, rgba(140,90,30,.20), transparent 20%),
+      radial-gradient(ellipse at 50% 45%, rgba(255,250,225,.9), transparent 65%),
+      linear-gradient(135deg,#f7e9c4 0%,#efdba8 40%,#e0c890 100%);
+    border-radius:8px; border:1px solid #b48a4a;
+    box-shadow:0 30px 70px rgba(0,0,0,.85),0 0 0 8px rgba(120,80,30,.2),
+      inset 0 0 80px rgba(150,100,40,.3);
+    position:relative; text-align:center; animation:unroll .5s ease;
+  }
+  .journal-paper::before,.journal-paper::after{
+    content:""; position:absolute; left:-12px; right:-12px; height:22px;
+    background:linear-gradient(180deg,#a37b3e,#7d5a25 45%,#5e4115 55%,#8a6630);
+    border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.5);
+  }
+  .journal-paper::before{top:-14px;} .journal-paper::after{bottom:-14px;}
+  .journal-paper h2{font-size:28px; color:#4a2508; margin-bottom:6px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 4px rgba(120,75,20,.35);}
+  .journal-paper .subtitle{font-size:14px; color:#8a6532; letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:24px;}
+  .journal-table{border:2px solid #b48a4a; border-radius:8px;
+    background:rgba(255,250,230,.55); overflow:hidden;
+    box-shadow:inset 0 0 20px rgba(160,110,40,.15);}
+  .journal-head{display:grid; grid-template-columns:1fr 100px 90px;
+    background:linear-gradient(#e6cf9d,#c9a86a);
+    font-size:13px; color:#4a2508; letter-spacing:1px;
+    text-transform:uppercase; font-weight:bold;}
+  .journal-head div{padding:12px 14px; text-align:left;}
+  .journal-head div:nth-child(2),
+  .journal-head div:nth-child(3){text-align:center;}
+  .journal-item{display:grid; grid-template-columns:1fr 100px 90px;
+    align-items:center; border-top:1px dashed rgba(180,138,74,.5);
+    font-size:17px; color:#3a2a12; transition:background .3s;}
+  .journal-item:hover{background:rgba(255,240,200,.5);}
+  .journal-item .j-name{padding:12px 14px; text-align:left;}
+  .journal-item .j-name .house{font-size:13px; color:#8a6532; display:block; margin-top:2px;}
+  .journal-item .j-errors{text-align:center; font-size:14px; color:#5a3d17; padding:12px;}
+  .journal-item .j-errors b{color:#d32020; font-size:16px;}
+  .journal-item .j-mark-cell{display:flex; justify-content:center; padding:8px;}
+  .journal-item .j-mark{width:52px; height:52px; border-radius:50%;
+    border:3px double #d32020; color:#d32020;
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; font-weight:bold; transform:rotate(-8deg);
+    background:radial-gradient(circle,rgba(255,240,200,.8),rgba(255,220,170,.3));
+    box-shadow:0 2px 8px rgba(120,30,30,.3);}
+  .journal-item .j-mark.empty{border-color:#b8a070; color:#b8a070;
+    background:radial-gradient(circle,rgba(255,250,230,.6),rgba(240,220,180,.3));
+    box-shadow:none; font-size:20px; transform:rotate(0deg);}
+  .journal-item .j-mark.stamped{animation:stampIn .55s cubic-bezier(.2,1.6,.5,1);}
+  .journal-footer{margin-top:26px; display:flex; justify-content:center; gap:14px; flex-wrap:wrap;}
+  .close-journal{padding:12px 34px; font-size:16px; font-family:'Georgia',serif;
+    border-radius:10px; cursor:pointer; border:2px solid #8a6532;
+    background:linear-gradient(#e6cf9d,#c9a86a); color:#3a2a12; transition:.2s;}
+  .close-journal:hover{transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.4);}
+
+  .final{
+    display:none; width:100%; text-align:center; padding:44px 40px 38px;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(255,250,225,.9), transparent 65%),
+      linear-gradient(135deg,#f7e9c4 0%,#efdba8 40%,#e0c890 100%);
+    border-radius:8px; border:1px solid #b48a4a;
+    box-shadow:0 25px 60px rgba(0,0,0,.75),0 0 0 8px rgba(120,80,30,.15),
+      inset 0 0 80px rgba(150,100,40,.35);
+    position:relative;
+  }
+  .final::before,.final::after{
+    content:""; position:absolute; left:-12px; right:-12px; height:22px;
+    background:linear-gradient(180deg,#a37b3e,#7d5a25 45%,#5e4115 55%,#8a6630);
+    border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.5);
+  }
+  .final::before{top:-14px;} .final::after{bottom:-14px;}
+  .final h2{font-size:30px; margin-bottom:16px; color:#4a2508;
+    text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 4px rgba(120,75,20,.35);}
+  .final .info{font-size:19px; margin:10px 0; color:#2b3a8f;}
+  .final .info b{color:#d32020; font-size:22px;}
+  .again-btn{
+    margin-top:20px; padding:16px 44px; font-size:19px; font-family:'Georgia',serif;
+    border-radius:10px; cursor:pointer; border:2px solid #d8b463;
+    background:linear-gradient(#5b3a1a,#2f1c08); color:#f4e3b2; transition:.25s;
+    text-shadow:0 0 8px rgba(255,200,90,.5);
+  }
+  .again-btn:hover{box-shadow:0 0 30px rgba(255,205,110,.8); transform:scale(1.05);}
+
+  @media(max-width:640px){
+    .start-btn{font-size:22px; padding:18px 40px;}
+    .task-prompt,.task-steps,.action{font-size:16px;}
+    .grade-btn{width:64px; height:64px; font-size:26px;}
+    .notebook-header .owner{font-size:24px;}
+    .notebook-header .owner .name{font-size:27px;}
+    .notebook-header .stamp{width:60px; height:60px; font-size:9px; top:12px; right:14px;}
+    .notebook-header{padding:20px 20px 18px 60px;}
+    .notebook-body{padding:18px 20px 10px 60px;}
+    .score-bar{margin:18px 20px 0 60px;}
+    .grade-panel{margin:18px 20px 0 60px; padding:18px 16px;}
+    .journal-head,.journal-item{grid-template-columns:1fr 70px 70px; font-size:14px;}
+    .journal-item .j-mark{width:44px; height:44px; font-size:20px;}
+    .journal-toggle{top:10px; right:10px; padding:10px 16px; font-size:13px;}
+    .back-btn{top:10px; left:10px; padding:8px 14px; font-size:12px;}
+    .student-grid{grid-template-columns:1fr; gap:12px;}
+  }
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+
+<button class="journal-toggle" id="journalToggle">📖 Журнал</button>
+<button class="back-btn" id="backBtn">← К ученикам</button>
+
+<div class="stage">
+
+  <button class="start-btn" id="startBtn">НАЧАТЬ</button>
+
+  <div class="parchment" id="parchment">
+    <span class="corner tl">❧</span><span class="corner tr">❧</span>
+    <span class="corner bl">❧</span><span class="corner br">❧</span>
+    <span class="crest">🔢 ✏️ 📐</span>
+    <h1>Ты — учитель математики в Хогвартсе!</h1>
+    <p>Тебе сдали тетради <b>три ученика</b>. В каждой тетради — несколько заданий: примеры, выражения, задачи.</p>
+    <p>В некоторых заданиях спрятались <b>ошибки</b> — в ответе или в решении. Найди их все!</p>
+    <p>Нажми на ошибку — появится <span style="color:#d32020;font-weight:bold;">правильный ответ, написанный красным</span>. А если нажмёшь на верную строку — она подсветится зелёным с галочкой.</p>
+    <p>Когда все ошибки найдены — <b>поставь оценку</b> этому ученику.</p>
+    <div style="margin-top:22px;">
+      <button class="next-btn" id="toChoose">Показать список учеников</button>
+    </div>
+  </div>
+
+  <div class="choose-screen" id="chooseScreen">
+    <h2>📚 Чью тетрадь проверим?</h2>
+    <div class="sub">Выбери любого ученика — порядок не важен</div>
+    <div class="student-grid" id="studentGrid"></div>
+  </div>
+
+  <div class="notebook" id="notebook">
+    <div class="notebook-header">
+      <div class="top-line">✦ Тетрадь по математике ✦</div>
+      <div class="owner">Ученик: <span class="name" id="studentName">—</span></div>
+      <div class="meta">
+        <span>Факультет: <b id="studentHouse">—</b></span>
+        <span>Класс: <b id="studentClass">—</b></span>
+        <span>Учитель: <b>профессор Математики</b></span>
+      </div>
+      <div class="stamp" id="houseStamp">Хогвартс</div>
+    </div>
+
+    <div class="notebook-body">
+      <div id="tasksContainer"></div>
+      <div class="hint-bar" id="hintBar">🔍 Найди все ошибки в решении и нажми на них</div>
+    </div>
+
+    <div class="score-bar">
+      <span>Ошибок найдено: <b id="foundCount">0</b> из <b id="totalCount">0</b></span>
+      <span id="statusText" style="font-style:italic;color:#8a6532;">Ищи ошибки…</span>
+    </div>
+
+    <div class="grade-panel" id="gradePanel">
+      <div class="gp-title">Все ошибки найдены! ✨</div>
+      <div class="gp-sub">Какую оценку ты поставишь этому ученику?</div>
+      <div class="grade-row" id="gradeRow">
+        <button class="grade-btn" data-grade="2">2</button>
+        <button class="grade-btn" data-grade="3">3</button>
+        <button class="grade-btn" data-grade="4">4</button>
+        <button class="grade-btn" data-grade="5">5</button>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <button class="next-after" id="nextAfter">Выбрать следующего ученика →</button>
+    </div>
+  </div>
+
+  <div class="final" id="final">
+    <h2>✦ Все тетради проверены! ✦</h2>
+    <div class="info" id="finalInfo"></div>
+    <div class="info" style="font-size:17px;color:#5a3d17;margin-top:10px;">
+      Загляни в журнал — там все оценки!
+    </div>
+    <button class="again-btn" id="againBtn">Проверить снова</button>
+  </div>
+
+</div>
+
+<div class="journal-screen" id="journalScreen">
+  <div class="journal-paper">
+    <h2>📖 Журнал успеваемости</h2>
+    <div class="subtitle">Школа волшебства Хогвартс · 3 класс</div>
+    <div class="journal-table">
+      <div class="journal-head">
+        <div>Ученик</div><div>Ошибки</div><div>Оценка</div>
+      </div>
+      <div id="journalBody"></div>
+    </div>
+    <div class="journal-footer">
+      <button class="close-journal" id="closeJournal">Закрыть журнал</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ДАННЫЕ — 3 тетради по вашим заданиям
+   ========================================================= */
+const NOTEBOOKS = [
+  {
+    student: "Гарри Поттер",
+    house: "Гриффиндор", houseKey: "gryffindor",
+    class: "3 «Б»", avatar: "⚡",
+    tasks: [
+      {
+        label: "Пример 1",
+        steps: [
+          { text: "40000 − 7958 = 32042" }
+        ]
+      },
+      {
+        label: "Пример 2",
+        steps: [
+          { text: "25800 : 3 = 8400", error: true, fix: "25800 : 3 = 8600" }
+        ]
+      },
+      {
+        label: "Пример 3",
+        steps: [
+          { text: "3156 · 7 = 22092" }
+        ]
+      },
+      {
+        label: "Выражение",
+        prompt: "75289 + 44382 : 6 − 87 =",
+        steps: [
+          { text: "44382 : 6 = 7397" },
+          { text: "75289 + 7397 = 82686" },
+          { text: "82686 − 87 = 82509", error: true, fix: "82686 − 87 = 82599" }
+        ]
+      },
+      {
+        label: "Выражение",
+        prompt: "14 ч 35 мин − 7 ч 48 мин + 21 ч 13 мин =",
+        steps: [
+          { text: "14 ч 35 мин − 7 ч 48 мин = 6 ч 47 мин" },
+          { text: "6 ч 47 мин + 21 ч 13 мин = 27 ч 00 мин", error: true, fix: "6 ч 47 мин + 21 ч 13 мин = 28 ч 00 мин" }
+        ]
+      },
+      {
+        label: "Задача",
+        prompt: "В двух оркестрах 157 исполнителей, причём в первом на 17 музыкантов больше. Сколько музыкантов в каждом оркестре?",
+        steps: [
+          { text: "157 − 17 = 140" },
+          { text: "140 : 2 = 70 — во втором оркестре" },
+          { text: "70 + 17 = 87 — в первом оркестре" },
+          { text: "Ответ: 87 и 70" }
+        ]
+      },
+      {
+        label: "Задача",
+        prompt: "Периметр прямоугольника 70 см, его длина 20 см. Найди площадь прямоугольника.",
+        steps: [
+          { text: "70 : 2 = 35 (см) — сумма длины и ширины" },
+          { text: "35 − 20 = 15 (см) — ширина" },
+          { text: "20 · 15 = 310 (см²) — площадь", error: true, fix: "20 · 15 = 300 (см²)" }
+        ]
+      }
+    ]
+  },
+  {
+    student: "Гермиона Грейнджер",
+    house: "Гриффиндор", houseKey: "gryffindor",
+    class: "3 «Б»", avatar: "📚",
+    tasks: [
+      {
+        label: "Пример 1",
+        steps: [
+          { text: "27648 : 8 = 3436", error: true, fix: "27648 : 8 = 3456" }
+        ]
+      },
+      {
+        label: "Пример 2",
+        steps: [
+          { text: "529 · 5 = 2645" }
+        ]
+      },
+      {
+        label: "Пример 3",
+        steps: [
+          { text: "48162 : 3 = 16045", error: true, fix: "48162 : 3 = 16054" }
+        ]
+      },
+      {
+        label: "Выражение",
+        prompt: "70000 − 16272 : 8 · 4 =",
+        steps: [
+          { text: "16272 : 8 = 2034" },
+          { text: "2034 · 4 = 8136" },
+          { text: "70000 − 8136 = 61864" }
+        ]
+      },
+      {
+        label: "Выражение",
+        prompt: "13 т − 5 ц 7 кг + 9 т 4 ц 28 кг =",
+        steps: [
+          { text: "13 т = 13000 кг" },
+          { text: "5 ц 7 кг = 507 кг" },
+          { text: "13000 − 507 = 12493 кг" },
+          { text: "9 т 4 ц 28 кг = 9428 кг" },
+          { text: "12493 + 9428 = 21921 кг = 21 т 9 ц 21 кг" }
+        ]
+      },
+      {
+        label: "Задача",
+        prompt: "Площадь прямоугольника 90 см², его ширина 6 см. Найди периметр прямоугольника.",
+        steps: [
+          { text: "90 : 6 = 15 (см) — длина" },
+          { text: "(15 + 6) · 2 = 42 (см) — периметр" }
+        ]
+      },
+      {
+        label: "Задача",
+        prompt: "Периметр прямоугольника 86 см, его длина 23 см. Найди площадь прямоугольника.",
+        steps: [
+          { text: "86 : 2 = 43 (см) — сумма длины и ширины" },
+          { text: "43 − 23 = 20 (см) — ширина" },
+          { text: "23 · 20 = 440 (см²) — площадь", error: true, fix: "23 · 20 = 460 (см²)" }
+        ]
+      }
+    ]
+  },
+  {
+    student: "Луна Лавгуд",
+    house: "Когтевран", houseKey: "ravenclaw",
+    class: "3 «В»", avatar: "🌙",
+    tasks: [
+      {
+        label: "Пример 1",
+        steps: [
+          { text: "24342 : 6 = 4075", error: true, fix: "24342 : 6 = 4057" }
+        ]
+      },
+      {
+        label: "Пример 2",
+        steps: [
+          { text: "9236 · 3 = 27708" }
+        ]
+      },
+      {
+        label: "Пример 3",
+        steps: [
+          { text: "4521 : 3 = 1570", error: true, fix: "4521 : 3 = 1507" }
+        ]
+      }
+    ]
+  }
+];
+
+/* ================= состояние ================= */
+let current = 0;
+let grades = [];
+let foundCounts = [];
+let foundSteps = [];
+let doneTexts = [];
+
+/* ================= элементы ================= */
+const startBtn = document.getElementById('startBtn');
+const parchment = document.getElementById('parchment');
+const chooseScreen = document.getElementById('chooseScreen');
+const studentGrid = document.getElementById('studentGrid');
+const notebook = document.getElementById('notebook');
+const finalEl = document.getElementById('final');
+const tasksContainer = document.getElementById('tasksContainer');
+const foundCountEl = document.getElementById('foundCount');
+const totalCountEl = document.getElementById('totalCount');
+const statusText = document.getElementById('statusText');
+const finalInfo = document.getElementById('finalInfo');
+const studentName = document.getElementById('studentName');
+const studentHouse = document.getElementById('studentHouse');
+const studentClass = document.getElementById('studentClass');
+const houseStamp = document.getElementById('houseStamp');
+const journalToggle = document.getElementById('journalToggle');
+const journalScreen = document.getElementById('journalScreen');
+const journalBody = document.getElementById('journalBody');
+const gradePanel = document.getElementById('gradePanel');
+const verdict = document.getElementById('verdict');
+const nextAfter = document.getElementById('nextAfter');
+const backBtn = document.getElementById('backBtn');
+
+/* ================= утилиты ================= */
+function totalErrorsIn(nb){
+  let n = 0;
+  nb.tasks.forEach(t => t.steps.forEach(s => { if (s.error) n++; }));
+  return n;
+}
+
+function initState(){
+  grades = new Array(NOTEBOOKS.length).fill(null);
+  foundCounts = new Array(NOTEBOOKS.length).fill(0);
+  foundSteps = NOTEBOOKS.map(() => new Set());
+  doneTexts = new Array(NOTEBOOKS.length).fill(false);
+}
+
+/* ================= старт ================= */
+startBtn.addEventListener('click', () => {
+  startBtn.style.display = 'none';
+  parchment.style.display = 'block';
+  journalToggle.classList.add('visible');
+});
+
+document.getElementById('toChoose').addEventListener('click', () => {
+  parchment.style.display = 'none';
+  initState();
+  showChooseScreen();
+});
+
+/* ================= экран выбора ================= */
+function showChooseScreen(){
+  chooseScreen.style.display = 'block';
+  notebook.style.display = 'none';
+  finalEl.style.display = 'none';
+  backBtn.classList.remove('visible');
+  renderStudentGrid();
+}
+
+function renderStudentGrid(){
+  studentGrid.innerHTML = '';
+  NOTEBOOKS.forEach((nb, i) => {
+    const isDone = doneTexts[i];
+    const grade = grades[i];
+    const card = document.createElement('div');
+    card.className = 'student-card' + (isDone ? ' done' : '');
+    card.innerHTML =
+      `${isDone ? '<span class="check">✓</span>' : ''}
+       ${grade ? `<span class="s-mark">${grade}</span>` : ''}
+       <span class="avatar">${nb.avatar}</span>
+       <div class="s-name">${nb.student}</div>
+       <div class="s-house">${nb.house} · ${nb.class}</div>
+       <div class="s-task">${nb.tasks.length} заданий</div>`;
+    if (!isDone) card.addEventListener('click', () => openNotebook(i));
+    studentGrid.appendChild(card);
+  });
+  if (doneTexts.every(d => d)) {
+    chooseScreen.style.display = 'none';
+    showFinal();
+  }
+}
+
+/* ================= открыть тетрадь ================= */
+function openNotebook(i){
+  current = i;
+  chooseScreen.style.display = 'none';
+  notebook.style.display = 'block';
+  renderNotebook();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ================= рендер тетради ================= */
+function renderNotebook(){
+  const nb = NOTEBOOKS[current];
+
+  studentName.textContent = nb.student;
+  studentHouse.textContent = nb.house;
+  studentClass.textContent = nb.class;
+  houseStamp.className = 'stamp ' + nb.houseKey;
+  houseStamp.innerHTML = nb.house + '<br>•<br>' + nb.class;
+
+  studentName.style.animation = 'none';
+  void studentName.offsetWidth;
+  studentName.style.animation = '';
+
+  const totalErrors = totalErrorsIn(nb);
+  totalCountEl.textContent = totalErrors;
+  foundCountEl.textContent = foundCounts[current];
+
+  tasksContainer.innerHTML = '';
+  nb.tasks.forEach((task, ti) => {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+
+    let html = '';
+    if (task.label) html += `<div class="task-label">${task.label}</div>`;
+    if (task.prompt) html += `<div class="task-prompt">${task.prompt}</div>`;
+    html += `<div class="task-steps">`;
+
+    task.steps.forEach((step, si) => {
+      const key = ti + '-' + si;
+      const isFixed = foundSteps[current].has(key);
+      html += `<div class="action${isFixed ? ' fixed' : ''}" data-ti="${ti}" data-si="${si}">`;
+      html += `<span class="action-orig">${step.text}</span>`;
+      html += `<span class="hint-tip">верно ✓</span>`;
+      if (isFixed && step.fix) {
+        html += `<span class="action-fix">${step.fix}</span>`;
+      }
+      html += `</div>`;
+    });
+
+    html += `</div>`;
+    card.innerHTML = html;
+    tasksContainer.appendChild(card);
+
+    card.querySelectorAll('.action').forEach(el => {
+      const ti2 = +el.dataset.ti;
+      const si2 = +el.dataset.si;
+      const step = nb.tasks[ti2].steps[si2];
+      const key = ti2 + '-' + si2;
+
+      if (foundSteps[current].has(key)) {
+        el.style.cursor = 'default';
+        return;
+      }
+
+      el.addEventListener('click', () => handleStepClick(el, step, key));
+    });
+  });
+
+  if (foundCounts[current] >= totalErrors){
+    statusText.textContent = 'Все ошибки найдены! Поставь оценку ниже ✨';
+    backBtn.classList.remove('visible');
+    gradePanel.classList.add('show');
+  } else {
+    statusText.textContent = 'Ищи ошибки…';
+    backBtn.classList.add('visible');
+    gradePanel.classList.remove('show');
+  }
+
+  nextAfter.classList.remove('show');
+  verdict.textContent = '';
+  document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('chosen'));
+}
+
+/* ================= клик по строке ================= */
+function handleStepClick(el, step, key){
+  if (foundSteps[current].has(key)) return;
+
+  if (step.error){
+    el.classList.add('fixed');
+    if (step.fix){
+      const fixSpan = document.createElement('span');
+      fixSpan.className = 'action-fix';
+      fixSpan.textContent = step.fix;
+      el.appendChild(fixSpan);
+    }
+    foundSteps[current].add(key);
+    foundCounts[current]++;
+    foundCountEl.textContent = foundCounts[current];
+
+    const totalErrors = totalErrorsIn(NOTEBOOKS[current]);
+    if (foundCounts[current] >= totalErrors){
+      statusText.textContent = 'Все ошибки найдены! Поставь оценку ниже ✨';
+      backBtn.classList.remove('visible');
+      setTimeout(() => {
+        gradePanel.classList.add('show');
+        gradePanel.scrollIntoView({behavior:'smooth', block:'center'});
+      }, 400);
+    }
+  } else {
+    el.classList.add('correct-hint');
+    setTimeout(() => el.classList.remove('correct-hint'), 1200);
+  }
+}
+
+/* ================= оценка ================= */
+document.querySelectorAll('.grade-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const g = +btn.dataset.grade;
+    grades[current] = g;
+    doneTexts[current] = true;
+
+    document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('chosen'));
+    btn.classList.add('chosen');
+
+    const student = NOTEBOOKS[current].student;
+    const texts = {
+      5: `⭐ Отлично, ${student}! Ты сразу нашёл все ошибки.`,
+      4: `👍 Хорошо, ${student}. Ошибки найдены верно.`,
+      3: `📖 Удовлетворительно, ${student}. Ошибки нашли, но можно быть внимательнее.`,
+      2: `🕯 Слабо, ${student}. Нужно перепроверить тетрадь.`
+    };
+    verdict.textContent = texts[g];
+
+    nextAfter.classList.add('show');
+    const allDone = doneTexts.every(d => d);
+    nextAfter.textContent = allDone ? 'Завершить проверку →' : 'Выбрать следующего ученика →';
+
+    updateJournalButton();
+  });
+});
+
+nextAfter.addEventListener('click', () => {
+  notebook.style.transition = 'opacity .25s';
+  notebook.style.opacity = '0';
+  setTimeout(() => {
+    notebook.style.opacity = '1';
+    if (doneTexts.every(d => d)){
+      notebook.style.display = 'none';
+      showFinal();
+    } else {
+      showChooseScreen();
+    }
+    window.scrollTo({top:0, behavior:'smooth'});
+  }, 250);
+});
+
+/* ================= назад к ученикам ================= */
+backBtn.addEventListener('click', () => {
+  if (doneTexts[current]) return;
+  notebook.style.display = 'none';
+  backBtn.classList.remove('visible');
+  showChooseScreen();
+});
+
+/* ================= финал ================= */
+function showFinal(){
+  finalEl.style.display = 'block';
+  backBtn.classList.remove('visible');
+
+  const graded = grades.filter(g => g);
+  const avg = graded.length
+    ? (graded.reduce((s, g) => s + g, 0) / graded.length).toFixed(1)
+    : '—';
+  const totalFound = foundCounts.reduce((a, b) => a + b, 0);
+  const totalErrors = NOTEBOOKS.reduce((sum, nb) => sum + totalErrorsIn(nb), 0);
+
+  finalInfo.innerHTML =
+    `Ты проверил <b>${NOTEBOOKS.length}</b> тетради и нашёл <b>${totalFound}</b> из <b>${totalErrors}</b> ошибок.<br>` +
+    `Средний балл класса: <b>${avg}</b>.`;
+  updateJournalButton();
+}
+
+/* ================= ЖУРНАЛ ================= */
+journalToggle.addEventListener('click', () => {
+  renderJournal();
+  journalScreen.classList.add('open');
+});
+document.getElementById('closeJournal').addEventListener('click', () => {
+  journalScreen.classList.remove('open');
+});
+journalScreen.addEventListener('click', (e) => {
+  if (e.target === journalScreen) journalScreen.classList.remove('open');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') journalScreen.classList.remove('open');
+});
+
+function renderJournal(){
+  journalBody.innerHTML = '';
+  NOTEBOOKS.forEach((nb, i) => {
+    const done = doneTexts[i];
+    const grade = grades[i];
+    const totalErrors = totalErrorsIn(nb);
+    const found = foundCounts[i];
+    const item = document.createElement('div');
+    item.className = 'journal-item';
+    const markHTML = grade
+      ? `<span class="j-mark stamped">${grade}</span>`
+      : `<span class="j-mark empty">—</span>`;
+    item.innerHTML =
+      `<div class="j-name">${nb.student}
+        <span class="house">${nb.house} · ${nb.class}</span>
+      </div>
+      <div class="j-errors"><b>${found}</b> / ${totalErrors}</div>
+      <div class="j-mark-cell">${markHTML}</div>`;
+    journalBody.appendChild(item);
+  });
+}
+
+function updateJournalButton(){
+  const totalGrades = grades.filter(g => g).length;
+  journalToggle.textContent = totalGrades > 0
+    ? `📖 Журнал (${totalGrades}/${NOTEBOOKS.length})`
+    : '📖 Журнал';
+}
+
+/* ================= заново ================= */
+document.getElementById('againBtn').addEventListener('click', () => {
+  initState();
+  finalEl.style.display = 'none';
+  updateJournalButton();
+  showChooseScreen();
+});
+</script>
+</body>
+</html>
